@@ -1,0 +1,22 @@
+﻿# Node
+node_modules/
+
+# Foundry
+out/
+lib/
+cache/
+forge-debug.log
+
+# Env
+.env
+.env.*
+
+# VSCode
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+npm-debug.log*
