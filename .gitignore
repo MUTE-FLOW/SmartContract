@@ -6,6 +6,7 @@ out/
 lib/
 cache/
 forge-debug.log
+broadcast/
 
 # Env
 .env
