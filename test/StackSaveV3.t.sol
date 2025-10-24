@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
-import "forge-std/Test.sol";
-import "../src/StackSaveV3.sol";
-import "../src/MockUSDC.sol";
-import "../src/MockIDRX.sol";
-import "../src/MockAavePool.sol";
-import "../src/strategies/MockYieldStrategy.sol";
+import {Test} from "forge-std/Test.sol";
+import {StackSaveV3} from "../src/StackSaveV3.sol";
+import {GoalNFT} from "../src/GoalNFT.sol";
+import {MockUSDC} from "../src/MockUSDC.sol";
+import {MockIDRX} from "../src/MockIDRX.sol";
+import {MockYieldStrategy} from "../src/strategies/MockYieldStrategy.sol";
 
 /**
  * @title StackSaveV3Test
@@ -16,7 +16,6 @@ contract StackSaveV3Test is Test {
     StackSaveV3 public stackSave;
     MockUSDC public usdc;
     MockIDRX public idrx;
-    MockAavePool public aavePool;
     MockYieldStrategy public usdcLiteStrategy;
     MockYieldStrategy public usdcProLowStrategy;
     MockYieldStrategy public usdcProMediumStrategy;
@@ -356,8 +355,8 @@ contract StackSaveV3Test is Test {
         stackSave.deposit(goalId, depositAmount);
 
         // Check that goal is completed
-        GoalNFT goalNFT = stackSave.goalNFT();
-        GoalNFT.GoalMetadata memory goal = goalNFT.getGoal(goalId);
+        GoalNFT goalNft = stackSave.GOAL_NFT();
+        GoalNFT.GoalMetadata memory goal = goalNft.getGoal(goalId);
         assertEq(uint256(goal.status), uint256(GoalNFT.GoalStatus.Completed), "Goal should be completed");
 
         // Withdraw
@@ -388,8 +387,8 @@ contract StackSaveV3Test is Test {
         stackSave.deposit(goalId, depositAmount);
 
         // Verify goal is still Active
-        GoalNFT goalNFT = stackSave.goalNFT();
-        GoalNFT.GoalMetadata memory goal = goalNFT.getGoal(goalId);
+        GoalNFT goalNft = stackSave.GOAL_NFT();
+        GoalNFT.GoalMetadata memory goal = goalNft.getGoal(goalId);
         assertEq(uint256(goal.status), uint256(GoalNFT.GoalStatus.Active), "Goal should be active");
 
         // Early withdrawal
@@ -419,7 +418,7 @@ contract StackSaveV3Test is Test {
             365
         );
 
-        GoalNFT goalNFT = stackSave.goalNFT();
+        GoalNFT goalNft = stackSave.GOAL_NFT();
 
         // Make deposits for 7 consecutive days
         for (uint256 i = 0; i < 7; i++) {
@@ -429,7 +428,7 @@ contract StackSaveV3Test is Test {
         }
 
         // Check streak bonus
-        bool hasStreak = goalNFT.hasStreakBonus(goalId);
+        bool hasStreak = goalNft.hasStreakBonus(goalId);
         assertTrue(hasStreak, "Should have streak bonus");
 
         // APY should include +2% bonus

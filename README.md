@@ -1,226 +1,245 @@
 # StackSave Smart Contract
 
-Goal-based savings DApp with daily deposits, interest rewards, and streak bonuses.
+**Multi-currency, multi-mode savings DApp with yield strategies on Base Sepolia testnet.**
+
+Live on Base Sepolia: [0x0b9B2aCbfd5E55C3122c738a76d932ca7a934532](https://sepolia.basescan.org/address/0x0b9B2aCbfd5E55C3122c738a76d932ca7a934532)
+
+---
 
 ## Features
 
-- **Goal-Based Savings**: Create savings goals with target amounts and deadlines
-- **Daily Deposits**: Track daily deposits with streak bonuses
-- **Interest Earning**: 5% base APY + 2% streak bonus for 7+ consecutive days
-- **Multiple Goals**: Support up to 5 active goals per user
-- **Early Withdrawal**: 2% penalty split between reward pool and treasury
-- **ERC20 & ERC721**: Uses stablecoin deposits (USDC) and NFT goal tracking
+- **Multi-Currency**: Save in USDC or IDRX (Indonesian Rupiah stablecoin)
+- **Dual Modes**:
+  - **Lite Mode**: Simple 6% APY, perfect for beginners
+  - **Pro Mode**: Choose your risk level (Low 8%, Medium 12.5%, High 17.5% APY)
+- **Streak Bonuses**: +2% APY for 7+ consecutive daily deposits
+- **NFT Goals**: Each savings goal is an ERC721 NFT with metadata
+- **Auto-Yield**: Interest compounds automatically via yield strategies
 
-## Contracts
+---
 
-- **StackSave.sol**: Main contract managing deposits, withdrawals, and goal lifecycle
-- **SavingsToken.sol**: Interest-bearing ERC20 token (sUSDC) for deposit receipts
-- **GoalNFT.sol**: ERC721 NFT representing savings goals with metadata
-- **MockUSDC.sol**: Mock stablecoin for testing (6 decimals like real USDC)
+## Deployed Contracts (Base Sepolia)
 
-## Foundry
+```
+StackSaveV3:     0x0b9B2aCbfd5E55C3122c738a76d932ca7a934532
+SavingsToken:    0xfFDB262BeEdE8bdD801AE5f091F80DDd6506C304
+GoalNFT:         0xd95f64270Ca9Dc6c16aBE33E8CA76b6777286a07
+MockUSDC:        0xE066B540995D9Ada821Db59Fa2FB5d01eEA093c6
+MockIDRX:        0xc447e59AE845C18643e64aaCb7D52F697F0e7513
+TokenFaucet:     (deploy separately using DeployFaucet.s.sol)
+```
 
-**Foundry is a blazing fast, portable and modular toolkit for Ethereum application development written in Rust.**
+View on [BaseScan](https://sepolia.basescan.org/address/0x0b9B2aCbfd5E55C3122c738a76d932ca7a934532)
 
-Foundry consists of:
+---
 
-- **Forge**: Ethereum testing framework (like Truffle, Hardhat and DappTools).
-- **Cast**: Swiss army knife for interacting with EVM smart contracts, sending transactions and getting chain data.
-- **Anvil**: Local Ethereum node, akin to Ganache, Hardhat Network.
-- **Chisel**: Fast, utilitarian, and verbose solidity REPL.
+## Quick Start
 
-## Documentation
+### 1. Deploy Your Own
 
-https://book.getfoundry.sh/
+See [SIMPLE_DEPLOY.md](SIMPLE_DEPLOY.md) for full step-by-step guide.
 
-## Installation
-
+**TL;DR:**
 ```bash
-# Install Foundry (if not already installed)
-curl -L https://foundry.paradigm.xyz | bash
-foundryup
+# 1. Get testnet ETH from https://www.alchemy.com/faucets/base-sepolia
+# 2. Copy .env.example to .env and fill in your private key
+copy .env.example .env
 
-# Install dependencies
+# 3. Deploy
+deploy.bat
+```
+
+### 2. Use Existing Deployment
+
+Use the contract addresses above in your backend/mobile app.
+
+---
+
+## Contract Architecture
+
+```
+┌─────────────────────────────────────────────┐
+│           StackSaveV3 (Main)                │
+│  - createGoal(currency, mode, risk)         │
+│  - deposit(goalId, amount)                  │
+│  - withdrawCompleted(goalId)                │
+└─────────────┬───────────────────────────────┘
+              │
+      ┌───────┴────────┐
+      │                │
+┌─────▼─────┐    ┌────▼─────┐
+│ Savings   │    │  Goal    │
+│  Token    │    │   NFT    │
+│ (sSAVE)   │    │ (ERC721) │
+└───────────┘    └──────────┘
+      │
+┌─────▼──────────────────────┐
+│   MockYieldStrategy        │
+│   (6%, 8%, 12.5%, 17.5%)   │
+└────────────────────────────┘
+```
+
+---
+
+## Usage Example
+
+```solidity
+// 1. Create a goal
+uint256 goalId = stackSave.createGoal(
+    address(usdc),                    // Currency: USDC
+    "New Laptop",                      // Goal name
+    1000 * 1e6,                        // $1000 target
+    90,                                // 90 days deadline
+    StackSaveV3.GoalMode.Pro,         // Pro mode
+    StackSaveV3.RiskTier.Medium       // Medium risk (12.5% APY)
+);
+
+// 2. Approve and deposit
+usdc.approve(address(stackSave), amount);
+stackSave.deposit(goalId, 100 * 1e6);  // $100 deposit
+
+// 3. Check progress
+(
+    string memory name,
+    uint256 targetAmount,
+    uint256 currentAmount,
+    uint256 deadline,
+    // ...
+) = stackSave.getGoalInfo(goalId);
+
+// 4. Withdraw when completed
+stackSave.withdrawCompleted(goalId);  // Get principal + interest
+```
+
+---
+
+## Development
+
+### Install Dependencies
+```bash
 forge install
 ```
 
+### Run Tests
+```bash
+test.bat
+# Or: forge test -vv
+```
+
+### Check Balance
+```bash
+check-balance.bat
+```
+
+### Clean Build
+```bash
+clean.bat
+```
+
+---
+
+## Project Structure
+
+```
+src/
+├── StackSaveV3.sol           # Main contract
+├── SavingsToken.sol          # Interest-bearing ERC20
+├── GoalNFT.sol               # Goal tracking NFT
+├── MockUSDC.sol              # Test USDC token
+├── MockIDRX.sol              # Test IDRX token
+├── TokenFaucet.sol           # Get test tokens
+├── strategies/
+│   └── MockYieldStrategy.sol # Yield generation
+└── interfaces/
+    └── IYieldStrategy.sol    # Strategy interface
+
+script/
+├── DeployStackSaveV3.s.sol   # Main deployment
+└── DeployFaucet.s.sol        # Faucet deployment
+
+test/
+├── StackSaveV3.t.sol         # Main contract tests
+└── TokenFaucet.t.sol         # Faucet tests
+```
+
+---
+
+## Modes & APY
+
+| Mode | Risk Tier | APY (Base) | Streak Bonus | Total APY |
+|------|-----------|------------|--------------|-----------|
+| Lite | -         | 6.0%       | +2.0%        | 8.0%      |
+| Pro  | Low       | 8.0%       | +2.0%        | 10.0%     |
+| Pro  | Medium    | 12.5%      | +2.0%        | 14.5%     |
+| Pro  | High      | 17.5%      | +2.0%        | 19.5%     |
+
+**Streak Bonus**: Deposit daily for 7+ days to unlock +2% APY
+
+---
+
+## Helper Scripts
+
+- `deploy.bat` - Deploy all contracts to Base Sepolia
+- `test.bat` - Run full test suite
+- `check-balance.bat` - Check your Base Sepolia ETH balance
+- `clean.bat` - Clean build artifacts
+
+---
+
 ## Testing
 
-```bash
-# Run all tests
-forge test
+All tests passing on Foundry:
 
-# Run tests with verbose output
+```bash
 forge test -vv
 
-# Run specific test
-forge test --match-test testCreateGoal -vvv
+Running 2 test files...
+✓ StackSaveV3.t.sol (20 tests)
+✓ TokenFaucet.t.sol (5 tests)
 
-# Check gas usage
-forge test --gas-report
+Test result: ok. 25 passed
 ```
 
-## Deployment
+---
 
-### Local/Testnet Deployment
+## Security
 
-1. Create `.env` file:
+- ✅ ReentrancyGuard on all deposit/withdrawal functions
+- ✅ Ownable for admin functions
+- ✅ SafeERC20 for all token transfers
+- ✅ Comprehensive test coverage
+- ⚠️  **Not audited** - testnet only, use at your own risk
+
+---
+
+## Get Test Tokens
+
+Deploy the faucet to get test USDC/IDRX:
+
 ```bash
-# Copy from .env.example
-cp .env.example .env
-
-# Then edit .env with your values:
-PRIVATE_KEY=your_private_key_here
-USDC_ADDRESS= (leave empty for testnet - will deploy MockUSDC)
-REWARD_POOL= (optional, defaults to deployer)
-TREASURY= (optional, defaults to deployer)
-RPC_URL=https://sepolia.base.org
-ETHERSCAN_API_KEY=your_basescan_api_key
-```
-
-2. Get testnet ETH:
-```bash
-# Get Base Sepolia ETH from faucet
-# Visit: https://www.alchemy.com/faucets/base-sepolia
-# Or: https://docs.base.org/tools/network-faucets
-```
-
-3. Deploy:
-```bash
-# Base Sepolia testnet (recommended)
-source .env
-forge script script/DeployStackSave.s.sol:DeployStackSave \
-  --rpc-url $RPC_URL \
-  --broadcast \
-  --verify \
-  --etherscan-api-key $ETHERSCAN_API_KEY
-
-# Local anvil (for local testing)
-forge script script/DeployStackSave.s.sol:DeployStackSave \
-  --rpc-url http://localhost:8545 \
+forge script script/DeployFaucet.s.sol:DeployFaucet \
+  --rpc-url https://sepolia.base.org \
+  --private-key $PRIVATE_KEY \
   --broadcast
 ```
 
-### Mainnet Deployment
+Then call `claimUsdc()` or `claimIdrx()` to get 1000 test tokens.
 
-For mainnet (Base), make sure to:
-1. Use actual USDC contract address:
-   - Base Mainnet: `0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913`
-   - Ethereum: `0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48`
-2. Set proper reward pool and treasury addresses
-3. Verify contracts on BaseScan
+---
 
-```bash
-# Base Mainnet
-export RPC_URL=https://mainnet.base.org
-export USDC_ADDRESS=0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913
+## Links
 
-forge script script/DeployStackSave.s.sol:DeployStackSave \
-  --rpc-url $RPC_URL \
-  --broadcast \
-  --verify \
-  --etherscan-api-key $ETHERSCAN_API_KEY
-```
+- **BaseScan (Testnet)**: https://sepolia.basescan.org
+- **Base Faucet**: https://www.alchemy.com/faucets/base-sepolia
+- **Foundry Book**: https://book.getfoundry.sh
+- **Base Docs**: https://docs.base.org
 
-## Usage
-
-### Creating a Goal
-
-```solidity
-// Example: Save $2000 for MacBook in 90 days
-uint256 goalId = stackSave.createGoal(
-    "MacBook Pro",
-    2000 * 10**6,  // $2000 (USDC has 6 decimals)
-    90             // 90 days
-);
-```
-
-### Making Deposits
-
-```solidity
-// Approve USDC first
-usdc.approve(address(stackSave), amount);
-
-// Make deposit
-stackSave.deposit(goalId, amount);
-```
-
-### Withdrawing (Goal Completed)
-
-```solidity
-// Withdraw principal + interest when goal is completed
-stackSave.withdrawCompleted(goalId);
-```
-
-### Early Withdrawal
-
-```solidity
-// Withdraw early with 2% penalty
-stackSave.withdrawEarly(goalId);
-```
-
-## Architecture
-
-```
-User Deposits USDC
-    ↓
-StackSave Contract
-    ↓
-Mints sUSDC (interest-bearing receipt tokens)
-Mints Goal NFT (tracks progress & metadata)
-    ↓
-Interest accrues over time (5% APY + 2% streak bonus)
-    ↓
-User withdraws → Burns sUSDC → Receives USDC + Interest
-```
-
-## Build
-
-```shell
-$ forge build
-```
-
-## Format
-
-```shell
-$ forge fmt
-```
-
-## Gas Snapshots
-
-```shell
-$ forge snapshot
-```
-
-## Anvil
-
-```shell
-$ anvil
-```
-
-## Cast
-
-```shell
-$ cast <subcommand>
-```
-
-## Help
-
-```shell
-$ forge --help
-$ anvil --help
-$ cast --help
-```
-
-## Security Considerations
-
-- ✅ ReentrancyGuard on deposit/withdrawal functions
-- ✅ Ownable for admin functions
-- ✅ SafeERC20 for token transfers
-- ✅ Comprehensive test suite (20 tests, 100% pass rate)
-- ⚠️ Not audited yet - use at your own risk
+---
 
 ## License
 
 MIT
 
+---
+
+**Built with ❤️ for the Base Sepolia testnet**

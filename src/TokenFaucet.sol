@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
-import "@openzeppelin/contracts/access/Ownable.sol";
-import "./MockUSDC.sol";
-import "./MockIDRX.sol";
+import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
+import {MockUSDC} from "./MockUSDC.sol";
+import {MockIDRX} from "./MockIDRX.sol";
 
 /**
  * @title TokenFaucet
@@ -11,8 +13,10 @@ import "./MockIDRX.sol";
  * @dev Rate-limited to prevent abuse
  */
 contract TokenFaucet is Ownable {
-    MockUSDC public immutable usdc;
-    MockIDRX public immutable idrx;
+    using SafeERC20 for IERC20;
+
+    MockUSDC public immutable USDC;
+    MockIDRX public immutable IDRX;
 
     // Claim amounts
     uint256 public usdcClaimAmount = 1000 * 1e6;  // 1000 USDC per claim
@@ -35,8 +39,8 @@ contract TokenFaucet is Ownable {
     constructor(address _usdc, address _idrx) Ownable(msg.sender) {
         require(_usdc != address(0), "Invalid USDC address");
         require(_idrx != address(0), "Invalid IDRX address");
-        usdc = MockUSDC(_usdc);
-        idrx = MockIDRX(_idrx);
+        USDC = MockUSDC(_usdc);
+        IDRX = MockIDRX(_idrx);
     }
 
     /**
@@ -72,8 +76,8 @@ contract TokenFaucet is Ownable {
         dailyClaimCount[user]++;
 
         // Mint tokens to user
-        usdc.mint(user, usdcClaimAmount);
-        idrx.mint(user, idrxClaimAmount);
+        USDC.mint(user, usdcClaimAmount);
+        IDRX.mint(user, idrxClaimAmount);
 
         emit TokensClaimed(user, usdcClaimAmount, idrxClaimAmount);
     }
@@ -81,7 +85,7 @@ contract TokenFaucet is Ownable {
     /**
      * @notice Claim only USDC
      */
-    function claimUSDC() external {
+    function claimUsdc() external {
         address user = msg.sender;
 
         if (lastClaimTime[user] != 0) {
@@ -105,7 +109,7 @@ contract TokenFaucet is Ownable {
         lastClaimTime[user] = block.timestamp;
         dailyClaimCount[user]++;
 
-        usdc.mint(user, usdcClaimAmount);
+        USDC.mint(user, usdcClaimAmount);
 
         emit TokensClaimed(user, usdcClaimAmount, 0);
     }
@@ -113,7 +117,7 @@ contract TokenFaucet is Ownable {
     /**
      * @notice Claim only IDRX
      */
-    function claimIDRX() external {
+    function claimIdrx() external {
         address user = msg.sender;
 
         if (lastClaimTime[user] != 0) {
@@ -137,7 +141,7 @@ contract TokenFaucet is Ownable {
         lastClaimTime[user] = block.timestamp;
         dailyClaimCount[user]++;
 
-        idrx.mint(user, idrxClaimAmount);
+        IDRX.mint(user, idrxClaimAmount);
 
         emit TokensClaimed(user, 0, idrxClaimAmount);
     }
@@ -252,7 +256,7 @@ contract TokenFaucet is Ownable {
      * @notice Emergency withdraw (only owner)
      */
     function emergencyWithdraw(address token, uint256 amount) external onlyOwner {
-        MockUSDC(token).transfer(msg.sender, amount);
+        IERC20(token).safeTransfer(msg.sender, amount);
     }
 
     /**

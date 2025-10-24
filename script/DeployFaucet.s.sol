@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
-import "forge-std/Script.sol";
-import "../src/TokenFaucet.sol";
-import "../src/MockUSDC.sol";
-import "../src/MockIDRX.sol";
+import {Script, console} from "forge-std/Script.sol";
+import {TokenFaucet} from "../src/TokenFaucet.sol";
+import {MockUSDC} from "../src/MockUSDC.sol";
+import {MockIDRX} from "../src/MockIDRX.sol";
 
 /**
  * @title DeployFaucet

@@ -31,7 +31,7 @@ interface IYieldStrategy {
      * @notice Get current APY from the yield protocol
      * @return APY in basis points (e.g., 800 = 8%)
      */
-    function getCurrentAPY() external view returns (uint256);
+    function getCurrentApy() external view returns (uint256);
 
     /**
      * @notice Get yield earned so far

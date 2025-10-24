@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
-import "@openzeppelin/contracts/token/ERC20/ERC20.sol";
-import "@openzeppelin/contracts/access/Ownable.sol";
+import {ERC20} from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
+import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 
 /**
  * @title SavingsToken
@@ -127,9 +127,9 @@ contract SavingsToken is ERC20, Ownable {
      * @param user User address
      * @param goalId Goal ID
      * @param hasStreak Whether user has 7+ day streak
-     * @param customAPY Custom APY in basis points
+     * @param customApy Custom APY in basis points
      */
-    function accrueInterestWithAPY(address user, uint256 goalId, bool hasStreak, uint256 customAPY)
+    function accrueInterestWithApy(address user, uint256 goalId, bool hasStreak, uint256 customApy)
         external
         onlyOwner
     {
@@ -141,7 +141,7 @@ contract SavingsToken is ERC20, Ownable {
         if (timeElapsed == 0) return;
 
         // Use custom APY (already includes streak bonus if applicable)
-        uint256 interest = (deposit.principal * customAPY * timeElapsed) / (BASIS_POINTS * SECONDS_PER_YEAR);
+        uint256 interest = (deposit.principal * customApy * timeElapsed) / (BASIS_POINTS * SECONDS_PER_YEAR);
 
         deposit.accruedInterest += interest;
         deposit.lastUpdateTime = block.timestamp;

@@ -1,0 +1,25 @@
+# Environment variables (contains private keys!)
+.env
+
+# Foundry build artifacts
+out/
+cache/
+cache_hardhat/
+cache_forge/
+
+# Broadcast logs (contains deployment transactions)
+broadcast/
+
+# Node modules (if using npm/yarn)
+node_modules/
+
+# IDE
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Deployment logs
+*.log

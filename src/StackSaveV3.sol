@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
-import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
-import "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
-import "@openzeppelin/contracts/access/Ownable.sol";
-import "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
-import "./SavingsToken.sol";
-import "./GoalNFT.sol";
-import "./interfaces/IYieldStrategy.sol";
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
+import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
+import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
+import {SavingsToken} from "./SavingsToken.sol";
+import {GoalNFT} from "./GoalNFT.sol";
+import {IYieldStrategy} from "./interfaces/IYieldStrategy.sol";
 
 /**
  * @title StackSaveV3
@@ -60,8 +60,8 @@ contract StackSaveV3 is Ownable, ReentrancyGuard {
 
     // ============ State Variables ============
 
-    SavingsToken public immutable savingsToken;
-    GoalNFT public immutable goalNFT;
+    SavingsToken public immutable SAVINGS_TOKEN;
+    GoalNFT public immutable GOAL_NFT;
 
     // Currency pools: address => CurrencyPool
     mapping(address => CurrencyPool) public currencyPools;
@@ -77,11 +77,11 @@ contract StackSaveV3 is Ownable, ReentrancyGuard {
     uint256 public constant FIRST_TIME_BONUS_RATE = 300; // 3%
 
     // APY targets (in basis points) - updatable by owner
-    uint256 public liteAPY = 600;       // 6% APY (default)
-    uint256 public proLowAPY = 800;     // 8% APY (default)
-    uint256 public proMediumAPY = 1250; // 12.5% APY (default)
-    uint256 public proHighAPY = 1750;   // 17.5% APY (default)
-    uint256 public streakBonusAPY = 200; // +2% bonus (default)
+    uint256 public liteApy = 600;       // 6% APY (default)
+    uint256 public proLowApy = 800;     // 8% APY (default)
+    uint256 public proMediumApy = 1250; // 12.5% APY (default)
+    uint256 public proHighApy = 1750;   // 17.5% APY (default)
+    uint256 public streakBonusApy = 200; // +2% bonus (default)
 
     // APY bounds for safety (in basis points)
     uint256 public constant MIN_APY = 0;      // 0% minimum
@@ -113,8 +113,8 @@ contract StackSaveV3 is Ownable, ReentrancyGuard {
     event GoalCompleted(address indexed user, uint256 indexed goalId, uint256 totalAmount, uint256 interest);
     event EarlyWithdrawal(address indexed user, uint256 indexed goalId, uint256 amount, uint256 penalty);
     event ModeChanged(uint256 indexed goalId, GoalMode oldMode, GoalMode newMode, RiskTier newRisk);
-    event APYUpdated(string indexed apyType, uint256 oldAPY, uint256 newAPY);
-    event AllAPYsUpdated(uint256 liteAPY, uint256 proLowAPY, uint256 proMediumAPY, uint256 proHighAPY, uint256 streakBonusAPY);
+    event APYUpdated(string indexed apyType, uint256 oldApy, uint256 newApy);
+    event AllAPYsUpdated(uint256 liteApy, uint256 proLowApy, uint256 proMediumApy, uint256 proHighApy, uint256 streakBonusApy);
 
     // ============ Constructor ============
 
@@ -125,8 +125,8 @@ contract StackSaveV3 is Ownable, ReentrancyGuard {
         require(_rewardPool != address(0), "Invalid reward pool");
         require(_treasury != address(0), "Invalid treasury");
 
-        savingsToken = new SavingsToken();
-        goalNFT = new GoalNFT();
+        SAVINGS_TOKEN = new SavingsToken();
+        GOAL_NFT = new GoalNFT();
 
         rewardPool = _rewardPool;
         treasury = _treasury;
@@ -227,7 +227,7 @@ contract StackSaveV3 is Ownable, ReentrancyGuard {
         }
 
         // Mint goal NFT
-        goalId = goalNFT.mintGoal(msg.sender, goalName, targetAmount, durationDays);
+        goalId = GOAL_NFT.mintGoal(msg.sender, goalName, targetAmount, durationDays);
 
         // Store goal configuration
         goalConfigs[goalId] = GoalConfig({
@@ -251,10 +251,10 @@ contract StackSaveV3 is Ownable, ReentrancyGuard {
      */
     function deposit(uint256 goalId, uint256 amount) external nonReentrant {
         require(amount > 0, "Amount must be > 0");
-        require(goalNFT.ownerOf(goalId) == msg.sender, "Not goal owner");
+        require(GOAL_NFT.ownerOf(goalId) == msg.sender, "Not goal owner");
         require(goalConfigs[goalId].exists, "Goal config not found");
 
-        GoalNFT.GoalMetadata memory goal = goalNFT.getGoal(goalId);
+        GoalNFT.GoalMetadata memory goal = GOAL_NFT.getGoal(goalId);
         require(goal.status == GoalNFT.GoalStatus.Active, "Goal not active");
         require(block.timestamp <= goal.endDate, "Goal deadline passed");
 
@@ -286,22 +286,22 @@ contract StackSaveV3 is Ownable, ReentrancyGuard {
         pool.totalDeposited += amount;
 
         // Check streak bonus
-        bool hasStreak = goalNFT.hasStreakBonus(goalId);
+        bool hasStreak = GOAL_NFT.hasStreakBonus(goalId);
 
         // Mint savings tokens
-        savingsToken.mint(msg.sender, goalId, totalAmount);
+        SAVINGS_TOKEN.mint(msg.sender, goalId, totalAmount);
 
         // Accrue interest on existing deposits
         if (goal.totalSaved > 0) {
-            uint256 apy = _getAPYForGoal(config, hasStreak);
-            savingsToken.accrueInterestWithAPY(msg.sender, goalId, hasStreak, apy);
+            uint256 apy = _getApyForGoal(config, hasStreak);
+            SAVINGS_TOKEN.accrueInterestWithApy(msg.sender, goalId, hasStreak, apy);
         }
 
         // Update goal progress
-        goalNFT.updateGoalProgress(goalId, amount);
+        GOAL_NFT.updateGoalProgress(goalId, amount);
 
         // Get updated streak
-        goal = goalNFT.getGoal(goalId);
+        goal = GOAL_NFT.getGoal(goalId);
         emit DepositMade(msg.sender, goalId, totalAmount, goal.depositStreak);
     }
 
@@ -310,26 +310,26 @@ contract StackSaveV3 is Ownable, ReentrancyGuard {
      * @param goalId The goal NFT token ID
      */
     function withdrawCompleted(uint256 goalId) external nonReentrant {
-        require(goalNFT.ownerOf(goalId) == msg.sender, "Not goal owner");
+        require(GOAL_NFT.ownerOf(goalId) == msg.sender, "Not goal owner");
         require(goalConfigs[goalId].exists, "Goal config not found");
 
-        GoalNFT.GoalMetadata memory goal = goalNFT.getGoal(goalId);
+        GoalNFT.GoalMetadata memory goal = GOAL_NFT.getGoal(goalId);
         require(goal.status == GoalNFT.GoalStatus.Completed, "Goal not completed");
 
         GoalConfig memory config = goalConfigs[goalId];
         CurrencyPool storage pool = currencyPools[config.currency];
 
         // Get balance with interest
-        uint256 totalBalance = savingsToken.getBalanceWithInterest(msg.sender, goalId);
+        uint256 totalBalance = SAVINGS_TOKEN.getBalanceWithInterest(msg.sender, goalId);
         require(totalBalance > 0, "No balance");
 
         // Accrue final interest
-        bool hasStreak = goalNFT.hasStreakBonus(goalId);
-        uint256 apy = _getAPYForGoal(config, hasStreak);
-        savingsToken.accrueInterestWithAPY(msg.sender, goalId, hasStreak, apy);
+        bool hasStreak = GOAL_NFT.hasStreakBonus(goalId);
+        uint256 apy = _getApyForGoal(config, hasStreak);
+        SAVINGS_TOKEN.accrueInterestWithApy(msg.sender, goalId, hasStreak, apy);
 
         // Burn savings tokens
-        (uint256 principal, uint256 interest) = savingsToken.burn(msg.sender, goalId, goal.totalSaved);
+        (uint256 principal, uint256 interest) = SAVINGS_TOKEN.burn(msg.sender, goalId, goal.totalSaved);
         uint256 totalAmount = principal + interest;
 
         // Withdraw from yield strategy
@@ -353,10 +353,10 @@ contract StackSaveV3 is Ownable, ReentrancyGuard {
      * @param goalId The goal NFT token ID
      */
     function withdrawEarly(uint256 goalId) external nonReentrant {
-        require(goalNFT.ownerOf(goalId) == msg.sender, "Not goal owner");
+        require(GOAL_NFT.ownerOf(goalId) == msg.sender, "Not goal owner");
         require(goalConfigs[goalId].exists, "Goal config not found");
 
-        GoalNFT.GoalMetadata memory goal = goalNFT.getGoal(goalId);
+        GoalNFT.GoalMetadata memory goal = GOAL_NFT.getGoal(goalId);
         require(goal.status == GoalNFT.GoalStatus.Active, "Goal not active");
         require(goal.totalSaved > 0, "No balance");
 
@@ -364,15 +364,15 @@ contract StackSaveV3 is Ownable, ReentrancyGuard {
         CurrencyPool storage pool = currencyPools[config.currency];
 
         // Mark goal as abandoned
-        goalNFT.abandonGoal(goalId);
+        GOAL_NFT.abandonGoal(goalId);
 
         // Accrue interest before withdrawal
-        bool hasStreak = goalNFT.hasStreakBonus(goalId);
-        uint256 apy = _getAPYForGoal(config, hasStreak);
-        savingsToken.accrueInterestWithAPY(msg.sender, goalId, hasStreak, apy);
+        bool hasStreak = GOAL_NFT.hasStreakBonus(goalId);
+        uint256 apy = _getApyForGoal(config, hasStreak);
+        SAVINGS_TOKEN.accrueInterestWithApy(msg.sender, goalId, hasStreak, apy);
 
         // Burn savings tokens
-        (uint256 principal, uint256 interest) = savingsToken.burn(msg.sender, goalId, goal.totalSaved);
+        (uint256 principal, uint256 interest) = SAVINGS_TOKEN.burn(msg.sender, goalId, goal.totalSaved);
         uint256 totalAmount = principal + interest;
 
         // Calculate 2% penalty
@@ -424,113 +424,113 @@ contract StackSaveV3 is Ownable, ReentrancyGuard {
     /**
      * @notice Calculate APY for a goal based on mode, risk, and streak
      */
-    function _getAPYForGoal(GoalConfig memory config, bool hasStreak) internal view returns (uint256) {
-        uint256 baseAPY;
+    function _getApyForGoal(GoalConfig memory config, bool hasStreak) internal view returns (uint256) {
+        uint256 baseApy;
 
         if (config.mode == GoalMode.Lite) {
-            baseAPY = liteAPY;
+            baseApy = liteApy;
         } else {
             if (config.risk == RiskTier.Low) {
-                baseAPY = proLowAPY;
+                baseApy = proLowApy;
             } else if (config.risk == RiskTier.Medium) {
-                baseAPY = proMediumAPY;
+                baseApy = proMediumApy;
             } else if (config.risk == RiskTier.High) {
-                baseAPY = proHighAPY;
+                baseApy = proHighApy;
             }
         }
 
         if (hasStreak) {
-            baseAPY += streakBonusAPY;
+            baseApy += streakBonusApy;
         }
 
-        return baseAPY;
+        return baseApy;
     }
 
     // ============ APY Management Functions ============
 
     /**
      * @notice Update Lite mode APY
-     * @param newAPY New APY in basis points (e.g., 600 = 6%)
+     * @param newApy New APY in basis points (e.g., 600 = 6%)
      */
-    function updateLiteAPY(uint256 newAPY) external onlyOwner {
-        require(newAPY >= MIN_APY && newAPY <= MAX_APY, "APY out of bounds");
-        uint256 oldAPY = liteAPY;
-        liteAPY = newAPY;
-        emit APYUpdated("Lite", oldAPY, newAPY);
+    function updateLiteApy(uint256 newApy) external onlyOwner {
+        require(newApy >= MIN_APY && newApy <= MAX_APY, "APY out of bounds");
+        uint256 oldApy = liteApy;
+        liteApy = newApy;
+        emit APYUpdated("Lite", oldApy, newApy);
     }
 
     /**
      * @notice Update Pro Low risk APY
-     * @param newAPY New APY in basis points
+     * @param newApy New APY in basis points
      */
-    function updateProLowAPY(uint256 newAPY) external onlyOwner {
-        require(newAPY >= MIN_APY && newAPY <= MAX_APY, "APY out of bounds");
-        uint256 oldAPY = proLowAPY;
-        proLowAPY = newAPY;
-        emit APYUpdated("ProLow", oldAPY, newAPY);
+    function updateProLowApy(uint256 newApy) external onlyOwner {
+        require(newApy >= MIN_APY && newApy <= MAX_APY, "APY out of bounds");
+        uint256 oldApy = proLowApy;
+        proLowApy = newApy;
+        emit APYUpdated("ProLow", oldApy, newApy);
     }
 
     /**
      * @notice Update Pro Medium risk APY
-     * @param newAPY New APY in basis points
+     * @param newApy New APY in basis points
      */
-    function updateProMediumAPY(uint256 newAPY) external onlyOwner {
-        require(newAPY >= MIN_APY && newAPY <= MAX_APY, "APY out of bounds");
-        uint256 oldAPY = proMediumAPY;
-        proMediumAPY = newAPY;
-        emit APYUpdated("ProMedium", oldAPY, newAPY);
+    function updateProMediumApy(uint256 newApy) external onlyOwner {
+        require(newApy >= MIN_APY && newApy <= MAX_APY, "APY out of bounds");
+        uint256 oldApy = proMediumApy;
+        proMediumApy = newApy;
+        emit APYUpdated("ProMedium", oldApy, newApy);
     }
 
     /**
      * @notice Update Pro High risk APY
-     * @param newAPY New APY in basis points
+     * @param newApy New APY in basis points
      */
-    function updateProHighAPY(uint256 newAPY) external onlyOwner {
-        require(newAPY >= MIN_APY && newAPY <= MAX_APY, "APY out of bounds");
-        uint256 oldAPY = proHighAPY;
-        proHighAPY = newAPY;
-        emit APYUpdated("ProHigh", oldAPY, newAPY);
+    function updateProHighApy(uint256 newApy) external onlyOwner {
+        require(newApy >= MIN_APY && newApy <= MAX_APY, "APY out of bounds");
+        uint256 oldApy = proHighApy;
+        proHighApy = newApy;
+        emit APYUpdated("ProHigh", oldApy, newApy);
     }
 
     /**
      * @notice Update streak bonus APY
-     * @param newAPY New bonus APY in basis points
+     * @param newApy New bonus APY in basis points
      */
-    function updateStreakBonusAPY(uint256 newAPY) external onlyOwner {
-        require(newAPY >= MIN_APY && newAPY <= MAX_APY, "APY out of bounds");
-        uint256 oldAPY = streakBonusAPY;
-        streakBonusAPY = newAPY;
-        emit APYUpdated("StreakBonus", oldAPY, newAPY);
+    function updateStreakBonusApy(uint256 newApy) external onlyOwner {
+        require(newApy >= MIN_APY && newApy <= MAX_APY, "APY out of bounds");
+        uint256 oldApy = streakBonusApy;
+        streakBonusApy = newApy;
+        emit APYUpdated("StreakBonus", oldApy, newApy);
     }
 
     /**
      * @notice Batch update all APYs at once (more gas efficient)
-     * @param _liteAPY Lite mode APY
-     * @param _proLowAPY Pro Low risk APY
-     * @param _proMediumAPY Pro Medium risk APY
-     * @param _proHighAPY Pro High risk APY
-     * @param _streakBonusAPY Streak bonus APY
+     * @param _liteApy Lite mode APY
+     * @param _proLowApy Pro Low risk APY
+     * @param _proMediumApy Pro Medium risk APY
+     * @param _proHighApy Pro High risk APY
+     * @param _streakBonusApy Streak bonus APY
      */
-    function updateAllAPYs(
-        uint256 _liteAPY,
-        uint256 _proLowAPY,
-        uint256 _proMediumAPY,
-        uint256 _proHighAPY,
-        uint256 _streakBonusAPY
+    function updateAllApys(
+        uint256 _liteApy,
+        uint256 _proLowApy,
+        uint256 _proMediumApy,
+        uint256 _proHighApy,
+        uint256 _streakBonusApy
     ) external onlyOwner {
-        require(_liteAPY >= MIN_APY && _liteAPY <= MAX_APY, "Lite APY out of bounds");
-        require(_proLowAPY >= MIN_APY && _proLowAPY <= MAX_APY, "Pro Low APY out of bounds");
-        require(_proMediumAPY >= MIN_APY && _proMediumAPY <= MAX_APY, "Pro Medium APY out of bounds");
-        require(_proHighAPY >= MIN_APY && _proHighAPY <= MAX_APY, "Pro High APY out of bounds");
-        require(_streakBonusAPY >= MIN_APY && _streakBonusAPY <= MAX_APY, "Streak bonus APY out of bounds");
+        require(_liteApy >= MIN_APY && _liteApy <= MAX_APY, "Lite APY out of bounds");
+        require(_proLowApy >= MIN_APY && _proLowApy <= MAX_APY, "Pro Low APY out of bounds");
+        require(_proMediumApy >= MIN_APY && _proMediumApy <= MAX_APY, "Pro Medium APY out of bounds");
+        require(_proHighApy >= MIN_APY && _proHighApy <= MAX_APY, "Pro High APY out of bounds");
+        require(_streakBonusApy >= MIN_APY && _streakBonusApy <= MAX_APY, "Streak bonus APY out of bounds");
 
-        liteAPY = _liteAPY;
-        proLowAPY = _proLowAPY;
-        proMediumAPY = _proMediumAPY;
-        proHighAPY = _proHighAPY;
-        streakBonusAPY = _streakBonusAPY;
+        liteApy = _liteApy;
+        proLowApy = _proLowApy;
+        proMediumApy = _proMediumApy;
+        proHighApy = _proHighApy;
+        streakBonusApy = _streakBonusApy;
 
-        emit AllAPYsUpdated(_liteAPY, _proLowAPY, _proMediumAPY, _proHighAPY, _streakBonusAPY);
+        emit AllAPYsUpdated(_liteApy, _proLowApy, _proMediumApy, _proHighApy, _streakBonusApy);
     }
 
     // ============ View Functions ============
@@ -549,13 +549,13 @@ contract StackSaveV3 is Ownable, ReentrancyGuard {
             uint256 apy
         )
     {
-        goal = goalNFT.getGoal(goalId);
+        goal = GOAL_NFT.getGoal(goalId);
         config = goalConfigs[goalId];
-        address owner = goalNFT.ownerOf(goalId);
-        currentBalance = savingsToken.getBalanceWithInterest(owner, goalId);
-        progress = goalNFT.getGoalProgress(goalId);
-        bool hasStreak = goalNFT.hasStreakBonus(goalId);
-        apy = _getAPYForGoal(config, hasStreak);
+        address owner = GOAL_NFT.ownerOf(goalId);
+        currentBalance = SAVINGS_TOKEN.getBalanceWithInterest(owner, goalId);
+        progress = GOAL_NFT.getGoalProgress(goalId);
+        bool hasStreak = GOAL_NFT.hasStreakBonus(goalId);
+        apy = _getApyForGoal(config, hasStreak);
 
         return (goal, config, currentBalance, progress, apy);
     }
@@ -564,7 +564,7 @@ contract StackSaveV3 is Ownable, ReentrancyGuard {
      * @notice Get all goals for a user
      */
     function getUserGoals(address user) external view returns (uint256[] memory) {
-        return goalNFT.getGoalsByOwner(user);
+        return GOAL_NFT.getGoalsByOwner(user);
     }
 
     /**
@@ -594,7 +594,7 @@ contract StackSaveV3 is Ownable, ReentrancyGuard {
      * @return proHigh Pro High risk APY in basis points
      * @return streakBonus Streak bonus APY in basis points
      */
-    function getCurrentAPYs()
+    function getCurrentApys()
         external
         view
         returns (
@@ -605,7 +605,7 @@ contract StackSaveV3 is Ownable, ReentrancyGuard {
             uint256 streakBonus
         )
     {
-        return (liteAPY, proLowAPY, proMediumAPY, proHighAPY, streakBonusAPY);
+        return (liteApy, proLowApy, proMediumApy, proHighApy, streakBonusApy);
     }
 
     /**
@@ -616,18 +616,18 @@ contract StackSaveV3 is Ownable, ReentrancyGuard {
         view
         returns (uint256)
     {
-        address owner = goalNFT.ownerOf(goalId);
-        (uint256 principal,,) = savingsToken.getDepositInfo(owner, goalId);
+        address owner = GOAL_NFT.ownerOf(goalId);
+        (uint256 principal,,) = SAVINGS_TOKEN.getDepositInfo(owner, goalId);
 
         if (principal == 0) return 0;
 
         GoalConfig memory config = goalConfigs[goalId];
-        bool hasStreak = goalNFT.hasStreakBonus(goalId);
-        uint256 apy = _getAPYForGoal(config, hasStreak);
+        bool hasStreak = GOAL_NFT.hasStreakBonus(goalId);
+        uint256 apy = _getApyForGoal(config, hasStreak);
 
         uint256 timeProjected = additionalDays * 1 days;
         uint256 projectedInterest =
-            (principal * apy * timeProjected) / (BASIS_POINTS * savingsToken.SECONDS_PER_YEAR());
+            (principal * apy * timeProjected) / (BASIS_POINTS * SAVINGS_TOKEN.SECONDS_PER_YEAR());
 
         return projectedInterest;
     }

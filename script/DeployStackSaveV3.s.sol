@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
-import "forge-std/Script.sol";
-import "../src/StackSaveV3.sol";
-import "../src/MockUSDC.sol";
-import "../src/MockIDRX.sol";
-import "../src/strategies/MockYieldStrategy.sol";
-import "../src/strategies/AaveYieldStrategy.sol";
+import {Script, console} from "forge-std/Script.sol";
+import {StackSaveV3} from "../src/StackSaveV3.sol";
+import {MockUSDC} from "../src/MockUSDC.sol";
+import {MockIDRX} from "../src/MockIDRX.sol";
+import {MockYieldStrategy} from "../src/strategies/MockYieldStrategy.sol";
 
 /**
  * @title DeployStackSaveV3
@@ -64,10 +63,10 @@ contract DeployStackSaveV3 is Script {
         console.log("StackSaveV3 deployed at:", address(stackSave));
 
         // Get deployed contracts
-        address savingsToken = address(stackSave.savingsToken());
-        address goalNFT = address(stackSave.goalNFT());
+        address savingsToken = address(stackSave.SAVINGS_TOKEN());
+        address goalNft = address(stackSave.GOAL_NFT());
         console.log("SavingsToken:", savingsToken);
-        console.log("GoalNFT:", goalNFT);
+        console.log("GoalNFT:", goalNft);
 
         // ============ Deploy Yield Strategies ============
 
@@ -185,7 +184,7 @@ contract DeployStackSaveV3 is Script {
         console.log("\nCore Contracts:");
         console.log("  StackSaveV3:", address(stackSave));
         console.log("  SavingsToken:", savingsToken);
-        console.log("  GoalNFT:", goalNFT);
+        console.log("  GoalNFT:", goalNft);
 
         console.log("\nTokens:");
         console.log("  USDC:", usdcAddress);
@@ -212,7 +211,7 @@ contract DeployStackSaveV3 is Script {
         console.log("===========================================");
         console.log("STACK_SAVE_V3_ADDRESS=", address(stackSave));
         console.log("SAVINGS_TOKEN_ADDRESS=", savingsToken);
-        console.log("GOAL_NFT_ADDRESS=", goalNFT);
+        console.log("GOAL_NFT_ADDRESS=", goalNft);
         console.log("USDC_ADDRESS=", usdcAddress);
         console.log("IDRX_ADDRESS=", idrxAddress);
         console.log("USDC_LITE_STRATEGY=", address(usdcLiteStrategy));
@@ -226,7 +225,7 @@ contract DeployStackSaveV3 is Script {
                 "## Core Contracts\n",
                 "- StackSaveV3: ", vm.toString(address(stackSave)), "\n",
                 "- SavingsToken: ", vm.toString(savingsToken), "\n",
-                "- GoalNFT: ", vm.toString(goalNFT), "\n\n",
+                "- GoalNFT: ", vm.toString(goalNft), "\n\n",
                 "## Tokens\n",
                 "- USDC: ", vm.toString(usdcAddress), "\n",
                 "- IDRX: ", vm.toString(idrxAddress), "\n\n",

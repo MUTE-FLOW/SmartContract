@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
-import "forge-std/Test.sol";
-import "../src/TokenFaucet.sol";
-import "../src/MockUSDC.sol";
-import "../src/MockIDRX.sol";
+import {Test} from "forge-std/Test.sol";
+import {TokenFaucet} from "../src/TokenFaucet.sol";
+import {MockUSDC} from "../src/MockUSDC.sol";
+import {MockIDRX} from "../src/MockIDRX.sol";
 
 contract TokenFaucetTest is Test {
     TokenFaucet public faucet;
@@ -53,7 +53,7 @@ contract TokenFaucetTest is Test {
         uint256 usdcBefore = usdc.balanceOf(user1);
         uint256 idrxBefore = idrx.balanceOf(user1);
 
-        faucet.claimUSDC();
+        faucet.claimUsdc();
 
         assertEq(usdc.balanceOf(user1) - usdcBefore, faucet.usdcClaimAmount(), "USDC claimed");
         assertEq(idrx.balanceOf(user1), idrxBefore, "IDRX unchanged");
@@ -67,7 +67,7 @@ contract TokenFaucetTest is Test {
         uint256 usdcBefore = usdc.balanceOf(user1);
         uint256 idrxBefore = idrx.balanceOf(user1);
 
-        faucet.claimIDRX();
+        faucet.claimIdrx();
 
         assertEq(usdc.balanceOf(user1), usdcBefore, "USDC unchanged");
         assertEq(idrx.balanceOf(user1) - idrxBefore, faucet.idrxClaimAmount(), "IDRX claimed");
