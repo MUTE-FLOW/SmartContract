@@ -19,7 +19,7 @@ contract DeployStackSaveV3 is Script {
 
         vm.startBroadcast(deployerPrivateKey);
 
-        console.log("Deploying StackSaveV3...");
+        console.log("Deploying StackSaveV3 to Flow EVM Testnet...");
         console.log("Deployer:", deployer);
 
         // ============ Configuration ============
@@ -217,25 +217,6 @@ contract DeployStackSaveV3 is Script {
         console.log("USDC_LITE_STRATEGY=", address(usdcLiteStrategy));
         console.log("IDRX_LITE_STRATEGY=", address(idrxLiteStrategy));
         console.log("\n===========================================");
-
-        // Save deployment to file
-        string memory deploymentInfo = string(
-            abi.encodePacked(
-                "# StackSaveV3 Deployment\n\n",
-                "## Core Contracts\n",
-                "- StackSaveV3: ", vm.toString(address(stackSave)), "\n",
-                "- SavingsToken: ", vm.toString(savingsToken), "\n",
-                "- GoalNFT: ", vm.toString(goalNft), "\n\n",
-                "## Tokens\n",
-                "- USDC: ", vm.toString(usdcAddress), "\n",
-                "- IDRX: ", vm.toString(idrxAddress), "\n\n",
-                "## Features\n",
-                "- Lite Mode: Conservative yields (6% APY)\n",
-                "- Pro Mode: Risk-tiered yields (8-17.5% APY)\n",
-                "- Multi-currency: USDC & IDRX support\n",
-                "- Streak bonuses: +2% APY for consistent savers\n"
-            )
-        );
 
         console.log("\nDeployment completed successfully!");
     }

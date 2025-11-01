@@ -1,4 +1,5 @@
 @echo off
+setlocal enabledelayedexpansion
 REM Windows batch script for deployment
 
 echo ================================================
@@ -8,10 +9,8 @@ echo.
 
 REM Load .env file
 echo Loading .env file...
-for /f "usebackq tokens=1,2 delims==" %%a in (".env") do (
-    if not "%%a"=="" if not "%%b"=="" (
-        set %%a=%%b
-    )
+for /f "usebackq tokens=1,* delims==" %%a in (".env") do (
+    set "%%a=%%b"
 )
 
 REM Check if private key is set
@@ -30,16 +29,17 @@ if "%RPC_URL%"=="" (
 
 echo.
 echo Deployment Configuration:
-echo    Network: Base Sepolia
+echo    Network: Flow EVM Testnet
 echo    RPC URL: %RPC_URL%
 echo    Deploy Mode: %DEPLOY_MODE%
 echo    Use Mocks: %USE_MOCKS%
 echo.
 
-echo Deploying StackSaveV3 to Base Sepolia...
+echo Deploying StackSaveV3 to Flow EVM Testnet...
 echo.
 
-forge script script/DeployStackSaveV3.s.sol:DeployStackSaveV3 --rpc-url %RPC_URL% --private-key %PRIVATE_KEY% --broadcast --verify --etherscan-api-key %ETHERSCAN_API_KEY% -vvvv
+echo Running deployment command...
+call "%USERPROFILE%\.foundry\bin\forge.exe" script script/DeployStackSaveV3.s.sol --private-key "%PRIVATE_KEY%" --broadcast --rpc-url "%RPC_URL%" --slow -vvvv
 
 if %ERRORLEVEL% EQU 0 (
     echo.

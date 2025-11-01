@@ -126,10 +126,9 @@ contract SavingsToken is ERC20, Ownable {
      * @notice Accrue interest with custom APY (for tiered rates)
      * @param user User address
      * @param goalId Goal ID
-     * @param hasStreak Whether user has 7+ day streak
-     * @param customApy Custom APY in basis points
+     * @param customApy Custom APY in basis points (already includes streak bonus)
      */
-    function accrueInterestWithApy(address user, uint256 goalId, bool hasStreak, uint256 customApy)
+    function accrueInterestWithApy(address user, uint256 goalId, bool /* hasStreak */, uint256 customApy)
         external
         onlyOwner
     {

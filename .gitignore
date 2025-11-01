@@ -1,14 +1,21 @@
 # Environment variables (contains private keys!)
 .env
+.env.local
+*.key
 
 # Foundry build artifacts
 out/
 cache/
 cache_hardhat/
 cache_forge/
+foundry.lock
 
 # Broadcast logs (contains deployment transactions)
 broadcast/
+
+# Temporary files
+temp_*
+*.tmp
 
 # Node modules (if using npm/yarn)
 node_modules/
@@ -16,10 +23,14 @@ node_modules/
 # IDE
 .vscode/
 .idea/
+*.swp
+*.swo
+*~
 
 # OS files
 .DS_Store
 Thumbs.db
+desktop.ini
 
 # Deployment logs
 *.log

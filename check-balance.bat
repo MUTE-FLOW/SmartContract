@@ -1,8 +1,8 @@
 @echo off
-REM Check deployer balance on Base Sepolia
+REM Check deployer balance on Flow Testnet
 
 echo ================================================
-echo    Checking Base Sepolia Balance
+echo    Checking Flow Testnet Balance
 echo ================================================
 echo.
 
@@ -26,16 +26,15 @@ for /f "tokens=*" %%a in ('cast wallet address --private-key %PRIVATE_KEY%') do 
 echo Your Address: %ADDRESS%
 echo.
 
-REM Get balance on Base Sepolia
-echo Fetching balance on Base Sepolia...
-cast balance %ADDRESS% --rpc-url https://sepolia.base.org
+REM Get balance on Flow Testnet
+echo Fetching balance on Flow Testnet...
+cast balance %ADDRESS% --rpc-url %RPC_URL%
 
 echo.
-echo Note: You need at least 0.01 ETH to deploy
+echo Note: You need at least 0.01 FLOW to deploy
 echo.
-echo Get testnet ETH from:
-echo   - https://www.alchemy.com/faucets/base-sepolia
-echo   - https://docs.base.org/tools/network-faucets
+echo Get testnet FLOW from:
+echo   - https://faucet.flow.com
 echo.
 
 pause

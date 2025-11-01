@@ -24,7 +24,7 @@ contract DeployFaucet is Script {
 
         vm.startBroadcast(deployerPrivateKey);
 
-        console.log("Deploying TokenFaucet...");
+        console.log("Deploying TokenFaucet to Flow EVM Testnet...");
         console.log("Deployer:", deployer);
         console.log("USDC Address:", usdcAddress);
         console.log("IDRX Address:", idrxAddress);
